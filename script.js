@@ -211,3 +211,59 @@ window.addEventListener('resize', resizeCanvas);
 // ========== STARTUP ==========
 console.log('🎨 SketchHub7 ready!');
 console.log(`👤 Welcome, ${currentUser}!`);
+// ========== YENİ ÖZELLİK: ÇİZİM KAYDETME VE GALERİ ==========
+
+// 1. Çizimi Kaydetme Fonksiyonu
+function saveDrawingToLocal() {
+    const dataUrl = canvas.toDataURL('image/png');
+    const drawings = JSON.parse(localStorage.getItem('sketchhub7_drawings') || '[]');
+    drawings.push({
+        id: Date.now(),
+        user: currentUser,
+        image: dataUrl,
+        date: new Date().toISOString(),
+        likes: 0
+    });
+    localStorage.setItem('sketchhub7_drawings', JSON.stringify(drawings));
+    alert('✅ Çizim galeriye kaydedildi!');
+    loadGallery(); // Galeriyi yenile
+}
+
+// 2. Galeriyi Yükleme Fonksiyonu (Örnekleri kaldırır, gerçek çizimleri gösterir)
+function loadGallery() {
+    const drawings = JSON.parse(localStorage.getItem('sketchhub7_drawings') || '[]');
+    const grid = document.getElementById('galleryGrid');
+    grid.innerHTML = ''; // Mevcut örnekleri temizle
+
+    if (drawings.length === 0) {
+        grid.innerHTML = '<p style="color:rgba(255,255,255,0.5);text-align:center;grid-column:1/-1;padding:40px;">📭 Henüz çizim yok, ilk sen paylaş!</p>';
+        return;
+    }
+
+    // Son eklenenler en başta gözüksün diye ters çevir
+    drawings.slice().reverse().forEach(draw => {
+        const item = document.createElement('div');
+        item.className = 'gallery-item';
+        item.innerHTML = `
+            <div class="gallery-preview" style="background-image:url(${draw.image});background-size:cover;background-position:center; min-height:180px;">
+            </div>
+            <div class="gallery-info">
+                <span class="gallery-user"><i class="fas fa-user"></i> ${draw.user}</span>
+                <span class="gallery-likes"><i class="fas fa-heart"></i> ${draw.likes || 0}</span>
+            </div>
+        `;
+        grid.appendChild(item);
+    });
+}
+
+// 3. Paylaş Butonunu Gerçek Fonksiyonla Değiştir
+const shareBtn = document.getElementById('shareBtn');
+shareBtn.addEventListener('click', saveDrawingToLocal);
+
+// 4. Galeri Sayfası Her Açıldığında Otomatik Yükle
+document.querySelector('[data-page="gallery"]').addEventListener('click', loadGallery);
+
+// Sayfa ilk yüklendiğinde eğer galeri aktifse yükle (ilk açılışta)
+if (document.getElementById('galleryPage').classList.contains('active')) {
+    loadGallery();
+}
